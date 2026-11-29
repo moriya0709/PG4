@@ -3,36 +3,48 @@
 #include <iostream>
 
 int main() {
+	struct WeaponState {
+		bool hasWeapon = false;
+		int bulletCount = 0;
+	};
+
 	enum class WeaponId {
 		Handgun = 100,
 		SubmachineGun = 300,
 		RocketLauncher = 900,
 	};
-	std::map<WeaponId, int> weaponBulletCounts;
+	std::map<WeaponId, WeaponState> weaponStates;
+
+	auto canShoot = [](const WeaponState& state) {
+		// 武器本体を持ち、弾も残っているか
+		return state.hasWeapon && state.bulletCount > 0;
+	};
 
 	// 武器の登録
-	weaponBulletCounts[WeaponId::Handgun] = 12;
-	weaponBulletCounts[WeaponId::SubmachineGun] = 30;
-	weaponBulletCounts[WeaponId::RocketLauncher] = 5;
+	weaponStates[WeaponId::Handgun].hasWeapon = true;
+	// 弾の数
+	weaponStates[WeaponId::Handgun].bulletCount += 12;
+	weaponStates[WeaponId::SubmachineGun].bulletCount += 30;
+	weaponStates[WeaponId::RocketLauncher].bulletCount += 5;
 
 	// 発射処理
-	const WeaponId selectedWeapon = WeaponId::RocketLauncher;
-	std::map<WeaponId, int>::iterator itWeapon = weaponBulletCounts.find(selectedWeapon);
+	const WeaponId selectedWeapon = WeaponId::Handgun;
+	std::map<WeaponId, WeaponState>::iterator itWeapon = weaponStates.find(selectedWeapon);
 
-	if (itWeapon == weaponBulletCounts.end()) {
-		std::cout << "Weapon not owned\n";
-	} else if (itWeapon->second == 0) {
-		std::cout << "Out of bullets\n";
-	} else {
-		--itWeapon->second;
+	if (itWeapon != weaponStates.end() && canShoot(itWeapon->second)) {
+		WeaponState& state = itWeapon->second;
+		// 弾を１発消費して発射する
+		--itWeapon->second.bulletCount;
 		std::cout << "Fired\n";
 	}
 
 	// 一覧表示
-	for (const std::pair<const WeaponId, int>& entry : weaponBulletCounts) {
-		const WeaponId weaponId = entry.first;
-		const int bulletCount = entry.second;
-		std::cout << static_cast<int>(weaponId) << ": " << bulletCount << '\n';
+	for (const auto& [weaponId, state] : weaponStates) {
+		if (!state.hasWeapon) {
+			continue;
+		}
+
+		std::cout << static_cast<int>(weaponId) << ": " << state.bulletCount << '\n';
 	}
 
 }
