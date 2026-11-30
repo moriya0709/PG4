@@ -1,4 +1,4 @@
-#include <map>
+#include <unordered_map>
 #include <utility>
 #include <iostream>
 
@@ -13,38 +13,41 @@ int main() {
 		SubmachineGun = 300,
 		RocketLauncher = 900,
 	};
-	std::map<WeaponId, WeaponState> weaponStates;
+	std::unordered_map<WeaponId, WeaponState> weaponStates;
 
 	auto canShoot = [](const WeaponState& state) {
 		// 武器本体を持ち、弾も残っているか
 		return state.hasWeapon && state.bulletCount > 0;
 	};
 
-	// 武器の登録
-	weaponStates[WeaponId::Handgun].hasWeapon = true;
-	// 弾の数
-	weaponStates[WeaponId::Handgun].bulletCount += 12;
-	weaponStates[WeaponId::SubmachineGun].bulletCount += 30;
-	weaponStates[WeaponId::RocketLauncher].bulletCount += 5;
+	const WeaponId selectedWeapon = WeaponId::Handgun;
+	
+	// 弾を拾う
+	weaponStates[selectedWeapon].bulletCount += 2;
+	// 武器本体を拾う
+	weaponStates[selectedWeapon].hasWeapon = true;
+
 
 	// 発射処理
-	const WeaponId selectedWeapon = WeaponId::Handgun;
-	std::map<WeaponId, WeaponState>::iterator itWeapon = weaponStates.find(selectedWeapon);
-
-	if (itWeapon != weaponStates.end() && canShoot(itWeapon->second)) {
+	auto itWeapon = weaponStates.find(selectedWeapon);
+	if (itWeapon != weaponStates.end()) {
 		WeaponState& state = itWeapon->second;
-		// 弾を１発消費して発射する
-		--itWeapon->second.bulletCount;
-		std::cout << "Fired\n";
+
+		if (canShoot(state)) {
+			// 弾を1発消費して発射する
+			--state.bulletCount;
+			std::cout << "Fired\n";
+		}
+
+		// 武器を捨てる
+		state.hasWeapon = false;
 	}
 
 	// 一覧表示
 	for (const auto& [weaponId, state] : weaponStates) {
-		if (!state.hasWeapon) {
-			continue;
-		}
-
-		std::cout << static_cast<int>(weaponId) << ": " << state.bulletCount << '\n';
+		std::cout << "ID: " << static_cast<int>(weaponId)
+			<< ", hasWeapon: " << std::boolalpha << state.hasWeapon
+			<< ", bulletCount: " << state.bulletCount << '\n';
 	}
 
 }
