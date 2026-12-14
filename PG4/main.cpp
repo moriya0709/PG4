@@ -1,8 +1,14 @@
 #include <unordered_map>
 #include <utility>
 #include <iostream>
+#include <unordered_set>
+
+void ApplyDamage(int damage) {
+	std::cout << "Damage: " << damage << '\n';
+}
 
 int main() {
+	// 武器
 	struct WeaponState {
 		bool hasWeapon = false;
 		int bulletCount = 0;
@@ -15,39 +21,39 @@ int main() {
 	};
 	std::unordered_map<WeaponId, WeaponState> weaponStates;
 
-	auto canShoot = [](const WeaponState& state) {
-		// 武器本体を持ち、弾も残っているか
-		return state.hasWeapon && state.bulletCount > 0;
+	std::unordered_set<int> contactCharacters;
+	int enemyA = 101;
+	int enemyB = 205;
+
+	// 接触開始時の処理
+	auto OnContactBegin = [&](int characterNo) {
+		contactCharacters.insert(characterNo);
+	};
+	// 接触終了時の処理
+	auto OnContactEnd = [&](int characterNo) {
+		contactCharacters.erase(characterNo);
+	};
+	// 重複ダメージを防ぐ判定処理
+	auto OnContact = [&](int characterNo) {
+		// まだ接触記録が無い相手の場合だけダメージを与える
+		if (!contactCharacters.contains(characterNo)) {
+			ApplyDamage(10);
+			contactCharacters.insert(characterNo); // 接触中として記録
+		}
 	};
 
-	const WeaponId selectedWeapon = WeaponId::Handgun;
-	
-	// 弾を拾う
-	weaponStates[selectedWeapon].bulletCount += 2;
-	// 武器本体を拾う
-	weaponStates[selectedWeapon].hasWeapon = true;
+	// 接触開始
+	OnContactBegin(enemyA);
+	OnContactBegin(enemyB);
 
+	// 接触処理
+	OnContact(enemyA);
+	std::cout << contactCharacters.size() << '\n';
 
-	// 発射処理
-	auto itWeapon = weaponStates.find(selectedWeapon);
-	if (itWeapon != weaponStates.end()) {
-		WeaponState& state = itWeapon->second;
-
-		if (canShoot(state)) {
-			// 弾を1発消費して発射する
-			--state.bulletCount;
-			std::cout << "Fired\n";
-		}
-
-		// 武器を捨てる
-		state.hasWeapon = false;
-	}
-
-	// 一覧表示
-	for (const auto& [weaponId, state] : weaponStates) {
-		std::cout << "ID: " << static_cast<int>(weaponId)
-			<< ", hasWeapon: " << std::boolalpha << state.hasWeapon
-			<< ", bulletCount: " << state.bulletCount << '\n';
+	// 接触終了
+	OnContactEnd(enemyA);
+	for (int characterNo : contactCharacters) {
+		std::cout << "NotContactEnemyID: " << characterNo << '\n';
 	}
 
 }
